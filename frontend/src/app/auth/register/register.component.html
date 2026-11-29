@@ -1,0 +1,208 @@
+
+<div class="auth-page">
+  <section class="auth-card">
+    <h1>Create Account</h1>
+    <p class="auth-description">
+      Join DiseaseSense to explore disease monitoring tools.
+    </p>
+
+    <form #registerForm="ngForm" (ngSubmit)="onRegister()">
+
+      <!-- Full Name -->
+      <label for="full_name">Full Name *</label>
+      <input
+        id="full_name"
+        name="full_name"
+        type="text"
+        placeholder="Enter your full name"
+        autocomplete="name"
+        [(ngModel)]="formData.full_name"
+        #fullName="ngModel"
+        required
+        minlength="3"
+        maxlength="50"
+        pattern="[A-Za-z ]+"
+      />
+
+      <p class="auth-error"
+         *ngIf="fullName.invalid && (fullName.touched || registerForm.submitted)">
+        <span *ngIf="fullName.errors?.['required']">Full name is required.</span>
+        <span *ngIf="fullName.errors?.['minlength']">Name must be at least 3 characters.</span>
+        <span *ngIf="fullName.errors?.['maxlength']">Name cannot exceed 50 characters.</span>
+        <span *ngIf="fullName.errors?.['pattern']">Only alphabets and spaces are allowed.</span>
+      </p>
+
+      <!-- Email -->
+      <label for="email">Email Address *</label>
+      <input
+        id="email"
+        name="email"
+        type="email"
+        placeholder="Enter your email"
+        autocomplete="email"
+        [(ngModel)]="formData.email"
+        #email="ngModel"
+        required
+        email
+      />
+
+      <p class="auth-error"
+         *ngIf="email.invalid && (email.touched || registerForm.submitted)">
+        <span *ngIf="email.errors?.['required']">Email is required.</span>
+        <span *ngIf="email.errors?.['email']">Enter a valid email address.</span>
+      </p>
+
+      <!-- Phone -->
+      <label for="phone">Phone Number *</label>
+      <input
+        id="phone"
+        name="phone"
+        type="tel"
+        inputmode="numeric"
+        placeholder="Enter 10-digit phone number"
+        autocomplete="tel"
+        [(ngModel)]="formData.phone"
+        #phone="ngModel"
+        required
+        maxlength="10"
+        pattern="[0-9]{10}"
+      />
+
+      <p class="auth-error"
+         *ngIf="phone.invalid && (phone.touched || registerForm.submitted)">
+        <span *ngIf="phone.errors?.['required']">Phone number is required.</span>
+        <span *ngIf="phone.errors?.['pattern']">Enter exactly 10 digits.</span>
+      </p>
+
+      <!-- Password -->
+      <label for="password">Password *</label>
+      <input
+        id="password"
+        name="password"
+        type="password"
+        placeholder="Create a password"
+        autocomplete="new-password"
+        [(ngModel)]="formData.password"
+        #password="ngModel"
+        required
+        minlength="8"
+        pattern="(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[!@#$%^&amp;*(),.?&quot;:{}|&lt;&gt;]).{8,}"
+      />
+
+      <p class="auth-error"
+         *ngIf="password.invalid && (password.touched || registerForm.submitted)">
+        <span *ngIf="password.errors?.['required']">Password is required.</span>
+        <span *ngIf="password.errors?.['minlength']">Password must be at least 8 characters.</span>
+        <span *ngIf="password.errors?.['pattern']">
+          Include uppercase, lowercase, a digit and a special character.
+        </span>
+      </p>
+
+      <!-- Gender -->
+      <label for="gender">Gender *</label>
+      <select
+        id="gender"
+        name="gender"
+        [(ngModel)]="formData.gender"
+        #gender="ngModel"
+        required
+      >
+        <option value="" disabled>Select gender</option>
+        <option value="Male">Male</option>
+        <option value="Female">Female</option>
+        <option value="Other">Other</option>
+      </select>
+
+      <p class="auth-error"
+         *ngIf="gender.invalid && (gender.touched || registerForm.submitted)">
+        Gender is required.
+      </p>
+
+      <!-- Age -->
+      <label for="age">Age *</label>
+      <input
+        id="age"
+        name="age"
+        type="number"
+        placeholder="Enter your age"
+        [(ngModel)]="formData.age"
+        #age="ngModel"
+        required
+        min="1"
+        max="100"
+        step="1"
+      />
+
+      <p class="auth-error"
+         *ngIf="age.invalid && (age.touched || registerForm.submitted)">
+        <span *ngIf="age.errors?.['required']">Age is required.</span>
+        <span *ngIf="age.errors?.['min'] || age.errors?.['max']">
+          Age must be between 1 and 100.
+        </span>
+        <span *ngIf="age.errors?.['step']">Enter a whole number.</span>
+      </p>
+
+      <!-- State -->
+      <label for="state">State *</label>
+      <input
+        id="state"
+        name="state"
+        type="text"
+        placeholder="Enter your state"
+        [(ngModel)]="formData.state"
+        #state="ngModel"
+        required
+        minlength="2"
+      />
+
+      <p class="auth-error"
+         *ngIf="state.invalid && (state.touched || registerForm.submitted)">
+        <span *ngIf="state.errors?.['required']">State is required.</span>
+        <span *ngIf="state.errors?.['minlength']">Enter a valid state name.</span>
+      </p>
+
+      <!-- City -->
+      <label for="city">City *</label>
+      <input
+        id="city"
+        name="city"
+        type="text"
+        placeholder="Enter your city"
+        [(ngModel)]="formData.city"
+        #city="ngModel"
+        required
+        minlength="2"
+      />
+
+      <p class="auth-error"
+         *ngIf="city.invalid && (city.touched || registerForm.submitted)">
+        <span *ngIf="city.errors?.['required']">City is required.</span>
+        <span *ngIf="city.errors?.['minlength']">Enter a valid city name.</span>
+      </p>
+
+      <!-- Backend errors / success -->
+      <p *ngIf="errorMessage" class="auth-error">
+        {{ errorMessage }}
+      </p>
+
+      <p *ngIf="successMessage" class="auth-success">
+        {{ successMessage }}
+      </p>
+
+      <button
+        type="submit"
+        class="btn btn-primary auth-submit"
+        [disabled]="loading || registerForm.invalid"
+      >
+        {{ loading ? 'Creating Account...' : 'Create Account' }}
+      </button>
+    </form>
+
+    <p class="auth-switch">
+      Already have an account?
+      <a routerLink="/login">Sign in</a>
+    </p>
+
+    <a routerLink="/" class="back-home">← Back to Home</a>
+  </section>
+</div>

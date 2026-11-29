@@ -1,0 +1,425 @@
+
+<div class="screening-page">
+  <div class="screening-layout">
+
+    <!-- Main Screening Section -->
+    <main class="screening-main">
+
+      <div class="page-heading">
+        <div class="heading-icon">
+          <span>✚</span>
+        </div>
+        <div>
+          <span class="eyebrow">DISEASESENSE · SMART HEALTH</span>
+          <h1>Symptom Screening</h1>
+          <p>Select your symptoms to get an ML-based prediction.</p>
+        </div>
+      </div>
+
+      <section class="screening-card">
+
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">STEP 01</span>
+            <h2>Select your symptoms</h2>
+          </div>
+          <span class="count-badge">
+            {{ selectedSymptoms.length }} selected
+          </span>
+        </div>
+
+        <div class="search-box">
+          <span class="search-icon">⌕</span>
+          <input
+            type="search"
+            [(ngModel)]="searchTerm"
+            name="symptomSearch"
+            placeholder="Search symptoms..."
+            aria-label="Search symptoms"
+          />
+          <button
+            *ngIf="searchTerm"
+            type="button"
+            class="clear-search"
+            (click)="searchTerm = ''"
+            aria-label="Clear search"
+          >×</button>
+        </div>
+
+        <div class="quick-actions">
+          <span>Choose all symptoms that apply</span>
+          <button
+            type="button"
+            class="text-button"
+            (click)="clearSymptoms()"
+            [disabled]="selectedSymptoms.length === 0"
+          >
+            Clear selection
+          </button>
+        </div>
+
+        <div class="symptoms-grid">
+          <label
+            class="symptom-option"
+            *ngFor="let symptom of filteredSymptoms"
+            [class.selected]="selectedSymptoms.includes(symptom)"
+          >
+            <input
+              type="checkbox"
+              [checked]="selectedSymptoms.includes(symptom)"
+              (change)="toggleSymptom(
+                symptom,
+                $any($event.target).checked
+              )"
+            />
+            <span class="custom-checkbox">
+              <span *ngIf="selectedSymptoms.includes(symptom)">✓</span>
+            </span>
+            <span class="symptom-name">
+              {{ symptom.replaceAll('_', ' ') }}
+            </span>
+          </label>
+        </div>
+
+        <div class="no-symptoms" *ngIf="filteredSymptoms.length === 0">
+          <span>⌕</span>
+          <p>No symptoms found for "{{ searchTerm }}".</p>
+          <button
+            type="button"
+            class="text-button"
+            (click)="searchTerm = ''"
+          >Show all symptoms</button>
+        </div>
+
+        <div class="selection-summary">
+          <div>
+            <span class="summary-icon">✓</span>
+            <div>
+              <strong>{{ selectedSymptoms.length }} symptoms selected</strong>
+              <p>
+                {{
+                  selectedSymptoms.length
+                    ? 'Your selections are ready for analysis.'
+                    : 'Select at least one symptom to continue.'
+                }}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <p class="error-message" *ngIf="errorMessage" role="alert">
+          <span>!</span> {{ errorMessage }}
+        </p>
+
+        <button
+          type="button"
+          (click)="predictDisease()"
+          [disabled]="loading"
+          class="predict-button"
+        >
+          <span *ngIf="!loading">✚</span>
+          <span *ngIf="loading" class="spinner"></span>
+          {{ loading ? 'Analyzing symptoms...' : 'Predict Disease' }}
+          <span class="button-arrow" *ngIf="!loading">→</span>
+        </button>
+
+        <p class="secure-note">
+          <span>♧</span> Your symptoms are used for this prediction request.
+        </p>
+      </section>
+    </main>
+
+    <!-- Right Sidebar -->
+    <aside class="screening-sidebar">
+
+      <!-- Location & Weather: UI Preview Only -->
+      <section class="weather-card">
+        <div class="weather-heading">
+          <div class="weather-pin">⌖</div>
+          <div>
+            <h2>Location & Weather</h2>
+            <p>Environmental overview</p>
+          </div>
+          <span class="preview-tag">PREVIEW</span>
+        </div>
+
+        <div class="location-display">
+          <span>◎</span>
+          <div>
+            <p class="location-name">{{ demoLocation }}</p>
+            <p class="location-status">{{ locationStatus }}</p>
+          </div>
+        </div>
+
+        <div class="weather-display">
+          <div class="weather-illustration">☀️</div>
+          <div class="temperature">
+            <strong>{{ demoTemperature }}°C</strong>
+            <span>{{ demoCondition }}</span>
+          </div>
+        </div>
+
+        <div class="weather-details">
+          <div>
+            <span>Humidity</span>
+            <strong>{{ demoHumidity }}%</strong>
+          </div>
+          <div>
+            <span>Rainfall</span>
+            <strong>{{ demoRainfall }} mm</strong>
+          </div>
+        </div>
+
+        <!-- <button
+          type="button"
+          class="location-button"
+          (click)="previewLocationDetection()"
+          [disabled]="locationChecking"
+        >
+          <span>{{ locationChecking ? '◌' : '⌖' }}</span>
+          {{ locationChecking ? 'Checking...' : 'Detect My Location' }}
+        </button> -->
+
+        <button
+  type="button"
+  class="location-button"
+  (click)="detectLocation()"
+  [disabled]="locationChecking"
+>
+<span>{{ locationChecking ? '◌' : '⌖' }}</span>
+  {{ locationChecking ? 'Detecting...' : 'Detect My Location' }}
+</button>
+
+        <p class="preview-note">
+          Demo weather values only. Location and weather are not connected
+          to the prediction API yet.
+        </p>
+      </section>
+
+      <!-- Prediction Result -->
+      <section
+        class="result-panel"
+        [class.has-result]="!!predictedDisease"
+      >
+        <div class="result-heading">
+          <div class="result-icon">✧</div>
+          <div>
+            <span class="section-kicker">STEP 02</span>
+            <h2>Prediction Result</h2>
+          </div>
+        </div>
+
+        <div *ngIf="loading" class="result-empty">
+          <div class="analysis-animation">
+            <span>✚</span>
+          </div>
+          <h3>Analyzing your symptoms</h3>
+          <p>Please wait while the model processes your selection.</p>
+          <div class="loading-track">
+            <span></span>
+          </div>
+        </div>
+
+        <div *ngIf="!loading && !predictedDisease" class="result-empty">
+          <div class="health-illustration">
+            <span>✚</span>
+            <i></i>
+            <b></b>
+          </div>
+          <h3>Your health matters</h3>
+          <p>
+            Your prediction will appear here once you select symptoms
+            and run the analysis.
+          </p>
+          <div class="result-hint">
+            <span>ⓘ</span>
+            Start by selecting your symptoms on the left.
+          </div>
+        </div>
+
+        <div *ngIf="!loading && predictedDisease" class="prediction-result">
+          <span class="result-label">MODEL PREDICTION</span>
+          <h3>{{ predictedDisease.replaceAll('_', ' ') }}</h3>
+
+          <div class="confidence-section" *ngIf="confidence !== null">
+            <div class="confidence-heading">
+              <span>Model confidence</span>
+              <strong>{{ confidence }}%</strong>
+            </div>
+            <div class="confidence-track">
+              <span
+                [style.width.%]="confidenceBarWidth"
+              ></span>
+            </div>
+            <p>This is the model's reported confidence, not a confirmed diagnosis.</p>
+          </div>
+
+          <div class="result-hint">
+            <span>ⓘ</span>
+            A prediction alone cannot confirm or rule out a disease.
+          </div>
+
+                          <button
+                  type="button"
+                  class="recommendation-button"
+                  (click)="getRecommendations()"
+                  [disabled]="recommendationsLoading"
+                >
+                  <span>✧</span>
+                  Get Recommendations
+                  <span class="button-arrow">→</span>
+                </button>
+
+          <button
+            type="button"
+            class="try-again-button"
+            (click)="resetPrediction()"
+          >
+            Check different symptoms ↗
+          </button>
+        </div>
+
+        <div class="medical-disclaimer">
+          <span>ⓘ</span>
+          <p>
+            This result is an ML-based estimate, not a medical diagnosis.
+            Consult a qualified healthcare professional for medical advice.
+          </p>
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- Bottom Features -->
+    <footer class="screening-footer">
+      <div class="footer-feature">
+        <span class="footer-icon">✧</span>
+        <div>
+          <strong>Smart Analysis</strong>
+          <p>ML-based symptom screening</p>
+        </div>
+      </div>
+
+      <div class="footer-feature">
+        <span class="footer-icon">♡</span>
+        <div>
+          <strong>Your Health Matters</strong>
+          <p>Information to support awareness</p>
+        </div>
+      </div>
+
+      <div class="footer-feature">
+        <span class="footer-icon">♧</span>
+        <div>
+          <strong>Privacy First</strong>
+          <p>Use health information responsibly</p>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+</div>
+
+
+<!-- Gemini Recommendations Modal -->
+<div
+  class="recommendation-overlay"
+  *ngIf="showRecommendationsModal"
+  (click)="closeRecommendationsModal()"
+>
+  <section
+    class="recommendation-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="recommendation-title"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="recommendation-modal-header">
+      <div class="recommendation-title-group">
+        <div class="recommendation-icon">✧</div>
+        <div>
+          <span class="section-kicker">AI HEALTH ASSISTANT</span>
+          <h2 id="recommendation-title">Health Recommendations</h2>
+          <p>
+            For {{ predictedDisease.replaceAll('_', ' ') }}
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="modal-close"
+        aria-label="Close recommendations"
+        (click)="closeRecommendationsModal()"
+      >
+        ×
+      </button>
+    </div>
+
+    <div class="recommendation-modal-body">
+
+      <div
+        class="recommendation-loading"
+        *ngIf="recommendationsLoading"
+      >
+        <span class="spinner recommendation-spinner"></span>
+        <h3>Generating recommendations...</h3>
+        <p>
+          Gemini is preparing general health guidance for your
+          predicted disease and selected symptoms.
+        </p>
+      </div>
+
+      <div
+        class="recommendation-error"
+        *ngIf="!recommendationsLoading && recommendationsError"
+        role="alert"
+      >
+        <strong>Unable to load recommendations</strong>
+        <p>{{ recommendationsError }}</p>
+
+        <button
+          type="button"
+          class="recommendation-retry"
+          (click)="getRecommendations()"
+        >
+          Try Again
+        </button>
+      </div>
+
+      <div
+        class="recommendation-content"
+        *ngIf="!recommendationsLoading && recommendationsText"
+      >
+        <div class="ai-response-label">
+          <span>✧</span>
+          AI-generated health guidance
+        </div>
+
+        <div
+        class="recommendation-text"
+        [innerHTML]="recommendationsHtml"
+      ></div>
+      </div>
+
+      <div class="recommendation-disclaimer">
+        <span>ⓘ</span>
+        <p>
+          These recommendations are for general information only.
+          An ML prediction is not a confirmed diagnosis. Consult a
+          qualified healthcare professional for medical advice.
+        </p>
+      </div>
+    </div>
+
+    <div class="recommendation-modal-footer">
+      <button
+        type="button"
+        class="modal-done-button"
+        (click)="closeRecommendationsModal()"
+      >
+        Close
+      </button>
+    </div>
+  </section>
+</div>

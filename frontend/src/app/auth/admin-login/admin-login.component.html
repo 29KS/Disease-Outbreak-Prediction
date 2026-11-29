@@ -1,0 +1,77 @@
+<div class="auth-page">
+  <section class="auth-card">
+    <h1>Admin Login</h1>
+
+    <p class="auth-description">
+      Sign in to access the DiseaseSense admin dashboard.
+    </p>
+
+    <form (ngSubmit)="onLogin()" #loginForm="ngForm">
+
+      <!-- Admin Email -->
+      <label for="email">Admin Email Address *</label>
+
+      <input
+        id="email"
+        name="email"
+        type="email"
+        placeholder="Enter your admin email"
+        autocomplete="username"
+        [(ngModel)]="email"
+        #emailField="ngModel"
+        required
+        email
+      />
+
+      <p
+        *ngIf="emailField.invalid && (emailField.touched || loginForm.submitted)"
+        class="auth-error"
+      >
+        <span *ngIf="emailField.errors?.['required']">
+          Admin email address is required.
+        </span>
+
+        <span *ngIf="emailField.errors?.['email']">
+          Please enter a valid email address.
+        </span>
+      </p>
+
+      <!-- Password -->
+      <label for="password">Password *</label>
+
+      <input
+        id="password"
+        name="password"
+        type="password"
+        placeholder="Enter your password"
+        autocomplete="current-password"
+        [(ngModel)]="password"
+        #passwordField="ngModel"
+        required
+      />
+
+      <p
+        *ngIf="passwordField.invalid && (passwordField.touched || loginForm.submitted)"
+        class="auth-error"
+      >
+        Password is required.
+      </p>
+
+      <!-- Backend Login Error -->
+      <p *ngIf="errorMessage" class="auth-error">
+        {{ errorMessage }}
+      </p>
+
+      <button
+        type="submit"
+        class="btn btn-primary auth-submit"
+        [disabled]="loading || loginForm.invalid"
+      >
+        {{ loading ? 'Signing In...' : 'Admin Sign In' }}
+      </button>
+
+    </form>
+
+    <a routerLink="/" class="back-home">← Back to Home</a>
+  </section>
+</div>
