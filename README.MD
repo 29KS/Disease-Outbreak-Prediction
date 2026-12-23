@@ -1,4 +1,4 @@
-## Running commands
+## Running commands (cmd)
 
 ### Terminal 1
 ```cmd
