@@ -36,6 +36,13 @@ export const routes: Routes = [
       )
   },
   {
+    path: 'ai-assessment',
+    loadComponent: () =>
+      import('./ai-assessment/ai-assessment.component').then(
+        m => m.AiAssessmentComponent
+      )
+  },
+  {
     path: 'screening',
     loadComponent: () =>
       import('./screening/screening.component').then(

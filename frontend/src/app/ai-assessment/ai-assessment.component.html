@@ -1,0 +1,339 @@
+<!-- <div class="ai-page">
+  <header class="hero">
+    <p class="eyebrow">DISEASESENSE · AI EXTENSION</p>
+    <h1>AI Disease Assessment</h1>
+    <p>Describe your symptoms naturally and review an AI-led, evidence-aware health information summary.</p>
+    <div class="notice">Academic prototype only. It cannot diagnose disease or replace a qualified healthcare professional.</div>
+  </header>
+
+  <div class="layout">
+    <section class="panel input-panel">
+      <h2>1. Describe your symptoms</h2>
+      <label for="symptom-description">Write naturally</label>
+      <textarea id="symptom-description" [(ngModel)]="description" rows="5"
+        placeholder="Example: I have had a fever and headache for two days. I also feel tired and have joint pain."></textarea>
+
+      <div class="field">
+        <label for="location">City / region (optional)</label>
+        <input id="location" [(ngModel)]="location" placeholder="e.g. Jaipur, Rajasthan" />
+        <small>Used to retrieve historical weather, regional news context and nearby healthcare facilities.</small>
+      </div>
+      <div class="field">
+        <label for="language">Preferred result language (optional)</label>
+        <input id="language" [(ngModel)]="language" placeholder="e.g. Hindi, English, Hinglish" />
+        <small>Leave blank to use the language of your symptom description.</small>
+      </div>
+
+      <div class="symptom-heading">
+        <h2>2. Select additional symptoms</h2>
+        <span>{{ selectedSymptoms.length }} selected</span>
+      </div>
+      <input class="search" [(ngModel)]="search" (ngModelChange)="filterSymptoms()" placeholder="Search optional symptom list..." />
+      <div class="symptom-list">
+        <label *ngFor="let symptom of filteredSymptoms; trackBy: trackBySymptom" class="symptom">
+          <input type="checkbox" [checked]="selectedSymptoms.includes(symptom)"
+            (change)="toggle(symptom, $any($event.target).checked)" />
+          <span>{{ symptom.replaceAll('_', ' ') }}</span>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button class="primary" (click)="analyze()" [disabled]="loading">
+          {{ loading ? 'Analyzing…' : 'Analyze symptoms' }}
+        </button>
+        <button class="secondary" type="button" (click)="clear()">Clear</button>
+      </div>
+      <p class="error" *ngIf="error">{{ error }}</p>
+    </section>
+
+    <section class="panel result-panel">
+      <div *ngIf="!result && !loading" class="empty">
+        <div class="empty-icon">＋</div>
+        <h2>Your assessment will appear here</h2>
+        <p>Enter symptoms and start the analysis.</p>
+      </div>
+      <div *ngIf="loading" class="empty">
+        <div class="loader"></div>
+        <h2>Analyzing information</h2>
+        <p>Gemini is assessing symptoms while research, weather and regional news evidence are retrieved.</p>
+      </div>
+
+      <ng-container *ngIf="result as r">
+        <h2>AI disease overview</h2>
+        <p>{{ r.ai_assessment.summary }}</p>
+        <div class="most-supported" *ngIf="r.ai_assessment.most_supported_possibility">
+          <small>Most-supported possibility · not a diagnosis</small>
+          <strong>{{ r.ai_assessment.most_supported_possibility }}</strong>
+        </div>
+
+        <h3>Top possible conditions</h3>
+        <article class="condition" *ngFor="let item of r.ai_assessment.possible_conditions; let i = index">
+          <div class="condition-head">
+            <strong>{{ i + 1 }}. {{ item.disease }}</strong>
+            <span>{{ item.evidence_support_score }}/100 evidence support</span>
+          </div>
+          <div class="bar"><span [style.width.%]="item.evidence_support_score"></span></div>
+          <p>{{ item.why_it_appears }}</p>
+          <small *ngIf="item.supporting_symptoms?.length">Supporting symptoms: {{ item.supporting_symptoms.join(', ') }}</small>
+          <small *ngIf="item.missing_or_uncertain_information?.length">Missing / uncertain: {{ item.missing_or_uncertain_information.join(', ') }}</small>
+          <small *ngIf="item.evidence_basis?.length">Evidence basis: {{ item.evidence_basis.join('; ') }}</small>
+          <small>{{ item.evidence_limitations }}</small>
+        </article>
+        <p *ngIf="!r.ai_assessment.possible_conditions.length">The available information did not support a reliable list of possible conditions.</p>
+        <small class="score-note">{{ r.ai_assessment.score_note }}</small>
+
+        <h3>Symptoms understood</h3>
+        <div class="chips">
+          <span *ngFor="let symptom of r.symptom_extraction.present_symptoms">{{ symptom }}</span>
+        </div>
+        <p *ngIf="r.symptom_extraction.duration"><strong>Duration:</strong> {{ r.symptom_extraction.duration }}</p>
+        <p *ngIf="r.symptom_extraction.severity"><strong>Reported severity:</strong> {{ r.symptom_extraction.severity }}</p>
+        <p *ngIf="r.symptom_extraction.absent_symptoms?.length"><strong>Explicitly absent:</strong> {{ r.symptom_extraction.absent_symptoms.join(', ') }}</p>
+        <p *ngIf="r.symptom_extraction.uncertain_symptoms?.length"><strong>Uncertain:</strong> {{ r.symptom_extraction.uncertain_symptoms.join(', ') }}</p>
+
+        <h3>Medical research findings</h3>
+        <p>{{ r.medical_research.message }}</p>
+        <article class="condition" *ngFor="let finding of r.ai_assessment.research_findings">
+          <strong>{{ finding.title || ('PubMed PMID ' + finding.pmid) }}</strong>
+          <p>{{ finding.finding }}</p><small>{{ finding.limitation }}</small>
+        </article>
+        <ul class="papers">
+          <li *ngFor="let paper of r.medical_research.records">
+            <a [href]="paper.pubmed_url" target="_blank" rel="noopener">{{ paper.title }}</a>
+            <small>{{ paper.source }} · {{ paper.pubdate }} · PMID {{ paper.pmid }} · {{ paper.content_type }}</small>
+            <p *ngIf="paper.abstract"><strong>Abstract:</strong> {{ paper.abstract }}</p>
+            <p *ngIf="paper.full_text_excerpt"><strong>Extracted full-text evidence:</strong> {{ paper.full_text_excerpt }}</p>
+            <a *ngIf="paper.full_text_url" [href]="paper.full_text_url" target="_blank" rel="noopener">Available PMC full text</a>
+          </li>
+        </ul>
+        <p *ngIf="!r.medical_research.records.length">No research records were returned.</p>
+
+        <h3>Weather context · previous 56 days</h3>
+        <p>{{ r.ai_assessment.weather_assessment }}</p>
+        <p>{{ r.weather_evidence.message }}</p>
+        <div *ngIf="r.weather_evidence.available" class="status-list">
+          <div><span>Location</span><strong>{{ r.weather_evidence.location }}, {{ r.weather_evidence.country }}</strong></div>
+          <div><span>Period</span><strong>{{ r.weather_evidence.start_date }} to {{ r.weather_evidence.end_date }}</strong></div>
+          <div><span>Daily records</span><strong>{{ r.weather_evidence.daily.length }}</strong></div>
+          <div><span>Mean temperature</span><strong>{{ r.weather_evidence.summary?.mean_temperature_c ?? 'N/A' }} °C</strong></div>
+          <div><span>Total precipitation</span><strong>{{ r.weather_evidence.summary?.total_precipitation_mm ?? 'N/A' }} mm</strong></div>
+          <div><span>Mean humidity</span><strong>{{ r.weather_evidence.summary?.mean_relative_humidity_percent ?? 'N/A' }}%</strong></div>
+        </div>
+
+        <h3>Regional outbreak news</h3>
+        <p>{{ r.ai_assessment.outbreak_assessment }}</p>
+        <p>{{ r.outbreak_news.message }}</p>
+        <ul class="papers">
+          <li *ngFor="let article of r.outbreak_news.articles">
+            <a *ngIf="article.url" [href]="article.url" target="_blank" rel="noopener">{{ article.title }}</a>
+            <strong *ngIf="!article.url">{{ article.title }}</strong>
+            <small>{{ article.source }} · {{ article.published_at }} · {{ article.provider }}</small>
+            <p *ngIf="article.description">{{ article.description }}</p>
+            <p *ngIf="article.content">{{ article.content }}</p>
+          </li>
+        </ul>
+
+        <h3>Recommendations and when to seek care</h3>
+        <ul><li *ngFor="let item of r.ai_assessment.precautions">{{ item }}</li></ul>
+        <div class="care"><strong>When to seek care</strong><p>{{ r.ai_assessment.when_to_seek_care }}</p></div>
+
+        <h3>Nearby healthcare facilities</h3>
+        <p>{{ r.nearby_healthcare.message }}</p>
+        <ul class="papers">
+          <li *ngFor="let facility of r.nearby_healthcare.facilities">
+            <strong>{{ facility.name }}</strong> · {{ facility.type }}
+            <small>{{ facility.address }}</small>
+            <a *ngIf="facility.map_url" [href]="facility.map_url" target="_blank" rel="noopener">View map</a>
+          </li>
+        </ul>
+
+        <details class="ml-details">
+          <summary>Separate legacy ML model statistics</summary>
+          <p>This section is independent. Its output does not influence Gemini's assessment or condition ranking.</p>
+          <div class="prediction" *ngFor="let item of r.existing_model.predictions; let i = index">
+            <div><strong>{{ i + 1 }}. {{ item.disease }}</strong><span>{{ item.model_score_percent }}% model score</span></div>
+            <div class="bar"><span [style.width.%]="item.model_score_percent"></span></div>
+          </div>
+          <small>{{ r.existing_model.score_note }}</small>
+          <p *ngIf="!r.existing_model.available">Legacy model statistics are unavailable or no symptoms matched its vocabulary.</p>
+        </details>
+
+        <h3>Service status</h3>
+        <div class="status-list">
+          <div *ngFor="let item of (r.agent_status | keyvalue)">
+            <span>{{ item.key.replaceAll('_', ' ') }}</span>
+            <strong [class.good]="item.value === 'available'">{{ item.value }}</strong>
+          </div>
+        </div>
+        <div class="disclaimer">{{ r.disclaimer }}</div>
+      </ng-container>
+    </section>
+  </div>
+</div> -->
+
+
+
+<div class="ai-page">
+  <header class="hero">
+    <p class="eyebrow">DISEASESENSE · AI EXTENSION</p>
+    <h1>AI Disease Assessment</h1>
+    <p>Describe your symptoms naturally and review an AI-led, evidence-aware health information summary.</p>
+    <div class="notice">Academic prototype only. It cannot diagnose disease or replace a qualified healthcare professional.</div>
+  </header>
+
+  <div class="layout">
+    <section class="panel input-panel">
+      <h2>1. Describe your symptoms</h2>
+      <label for="symptom-description">Write naturally</label>
+      <textarea id="symptom-description" [(ngModel)]="description" rows="5"
+        placeholder="Example: I have had a fever and headache for two days. I also feel tired and have joint pain."></textarea>
+
+      <div class="field">
+        <label for="location">City / region (optional)</label>
+        <input id="location" [(ngModel)]="location" placeholder="e.g. Jaipur, Rajasthan" />
+        <small>Used to retrieve historical weather, regional news context and nearby healthcare facilities.</small>
+      </div>
+      <div class="field">
+        <label for="language">Preferred result language (optional)</label>
+        <input id="language" [(ngModel)]="language" placeholder="e.g. Hindi, English, Hinglish" />
+        <small>Leave blank to use the language of your symptom description.</small>
+      </div>
+
+      <div class="symptom-heading">
+        <h2>2. Select additional symptoms</h2>
+        <span>{{ selectedSymptoms.length }} selected</span>
+      </div>
+      <input class="search" [(ngModel)]="search" (ngModelChange)="filterSymptoms()" placeholder="Search optional symptom list..." />
+      <div class="symptom-list">
+        <label *ngFor="let symptom of filteredSymptoms; trackBy: trackBySymptom" class="symptom">
+          <input type="checkbox" [checked]="selectedSymptoms.includes(symptom)"
+            (change)="toggle(symptom, $any($event.target).checked)" />
+          <span>{{ symptom.replaceAll('_', ' ') }}</span>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button class="primary" (click)="analyze()" [disabled]="loading">
+          {{ loading ? 'Analyzing…' : 'Analyze symptoms' }}
+        </button>
+        <button class="secondary" type="button" (click)="clear()">Clear</button>
+      </div>
+      <p class="error" *ngIf="error">{{ error }}</p>
+    </section>
+
+    <section class="panel result-panel">
+      <div *ngIf="!result && !loading" class="empty">
+        <div class="empty-icon">＋</div>
+        <h2>Your assessment will appear here</h2>
+        <p>Enter symptoms and start the analysis.</p>
+      </div>
+      <div *ngIf="loading" class="empty">
+        <div class="loader"></div>
+        <h2>Analyzing information</h2>
+        <p>Gemini is assessing symptoms while research, weather and regional news evidence are retrieved.</p>
+      </div>
+
+      <ng-container *ngIf="result as r">
+        <h2>AI disease overview</h2>
+        <p>{{ r.ai_assessment.summary }}</p>
+        <div class="most-supported" *ngIf="r.ai_assessment.most_supported_possibility">
+          <small>Most-supported possibility · not a diagnosis</small>
+          <strong>{{ r.ai_assessment.most_supported_possibility }}</strong>
+        </div>
+
+        <h3>Top possible conditions</h3>
+        <article class="condition" *ngFor="let item of r.ai_assessment.possible_conditions; let i = index">
+          <div class="condition-head">
+            <strong>{{ i + 1 }}. {{ item.disease }}</strong>
+            <span>{{ item.evidence_support_score }}/100 evidence support</span>
+          </div>
+          <div class="bar"><span [style.width.%]="item.evidence_support_score"></span></div>
+          <p>{{ item.why_it_appears }}</p>
+          <small *ngIf="item.supporting_symptoms?.length">Supporting symptoms: {{ item.supporting_symptoms.join(', ') }}</small>
+          <small *ngIf="item.missing_or_uncertain_information?.length">Missing / uncertain: {{ item.missing_or_uncertain_information.join(', ') }}</small>
+          <small *ngIf="item.evidence_basis?.length">Evidence basis: {{ item.evidence_basis.join('; ') }}</small>
+          <small>{{ item.evidence_limitations }}</small>
+        </article>
+        <p *ngIf="!r.ai_assessment.possible_conditions.length">The available information did not support a reliable list of possible conditions.</p>
+        <small class="score-note">{{ r.ai_assessment.score_note }}</small>
+
+        <h3>Symptoms understood</h3>
+        <div class="chips">
+          <span *ngFor="let symptom of r.symptom_extraction.present_symptoms">{{ symptom }}</span>
+        </div>
+        <p *ngIf="r.symptom_extraction.duration"><strong>Duration:</strong> {{ r.symptom_extraction.duration }}</p>
+        <p *ngIf="r.symptom_extraction.severity"><strong>Reported severity:</strong> {{ r.symptom_extraction.severity }}</p>
+        <p *ngIf="r.symptom_extraction.absent_symptoms?.length"><strong>Explicitly absent:</strong> {{ r.symptom_extraction.absent_symptoms.join(', ') }}</p>
+        <p *ngIf="r.symptom_extraction.uncertain_symptoms?.length"><strong>Uncertain:</strong> {{ r.symptom_extraction.uncertain_symptoms.join(', ') }}</p>
+
+        <h3>Medical research findings</h3>
+        <p>{{ r.medical_research.message }}</p>
+        <article class="condition" *ngFor="let finding of r.ai_assessment.research_findings">
+          <strong>{{ finding.title || ('PubMed PMID ' + finding.pmid) }}</strong>
+          <p>{{ finding.finding }}</p><small>{{ finding.limitation }}</small>
+        </article>
+        <ul class="papers">
+          <li *ngFor="let paper of r.medical_research.records">
+            <a [href]="paper.pubmed_url" target="_blank" rel="noopener">{{ paper.title }}</a>
+            <small>{{ paper.source }} · {{ paper.pubdate }} · PMID {{ paper.pmid }} · {{ paper.content_type }}</small>
+          </li>
+        </ul>
+        <p *ngIf="!r.medical_research.records.length">No research records were returned.</p>
+
+        <h3>Weather context · previous 56 days</h3>
+        <p>{{ r.ai_assessment.weather_assessment }}</p>
+        <p>{{ r.weather_evidence.message }}</p>
+        <div *ngIf="r.weather_evidence.available" class="status-list">
+          <div><span>Location</span><strong>{{ r.weather_evidence.location }}, {{ r.weather_evidence.country }}</strong></div>
+          <div><span>Period</span><strong>{{ r.weather_evidence.start_date }} to {{ r.weather_evidence.end_date }}</strong></div>
+          <div><span>Daily records</span><strong>{{ r.weather_evidence.daily.length }}</strong></div>
+        </div>
+
+        <h3>Regional outbreak news</h3>
+        <p>{{ r.ai_assessment.outbreak_assessment }}</p>
+        <p>{{ r.outbreak_news.message }}</p>
+        <ul class="papers">
+          <li *ngFor="let article of r.outbreak_news.articles">
+            <a *ngIf="article.url" [href]="article.url" target="_blank" rel="noopener">{{ article.title }}</a>
+            <strong *ngIf="!article.url">{{ article.title }}</strong>
+            <small>{{ article.source }} · {{ article.published_at }}</small>
+          </li>
+        </ul>
+
+        <h3>Recommendations and when to seek care</h3>
+        <ul><li *ngFor="let item of r.ai_assessment.precautions">{{ item }}</li></ul>
+        <div class="care"><strong>When to seek care</strong><p>{{ r.ai_assessment.when_to_seek_care }}</p></div>
+
+        <h3>Nearby healthcare facilities</h3>
+        <p>{{ r.nearby_healthcare.message }}</p>
+        <ul class="papers">
+          <li *ngFor="let facility of r.nearby_healthcare.facilities">
+            <strong>{{ facility.name }}</strong> · {{ facility.type }}
+            <small>{{ facility.address }}</small>
+            <a *ngIf="facility.map_url" [href]="facility.map_url" target="_blank" rel="noopener">View map</a>
+          </li>
+        </ul>
+
+        <details class="ml-details">
+          <summary>Separate legacy ML model statistics</summary>
+          <p>This section is independent. Its output does not influence Gemini's assessment or condition ranking.</p>
+          <div class="prediction" *ngFor="let item of r.existing_model.predictions; let i = index">
+            <div><strong>{{ i + 1 }}. {{ item.disease }}</strong><span>{{ item.model_score_percent }}% model score</span></div>
+            <div class="bar"><span [style.width.%]="item.model_score_percent"></span></div>
+          </div>
+          <small>{{ r.existing_model.score_note }}</small>
+          <p *ngIf="!r.existing_model.available">Legacy model statistics are unavailable or no symptoms matched its vocabulary.</p>
+        </details>
+
+        <h3>Service status</h3>
+        <div class="status-list">
+          <div *ngFor="let item of (r.agent_status | keyvalue)">
+            <span>{{ item.key.replaceAll('_', ' ') }}</span>
+            <strong [class.good]="item.value === 'available'">{{ item.value }}</strong>
+          </div>
+        </div>
+        <div class="disclaimer">{{ r.disclaimer }}</div>
+      </ng-container>
+    </section>
+  </div>
+</div>
